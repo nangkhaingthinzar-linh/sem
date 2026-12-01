@@ -1,4 +1,3 @@
-
 package com.napier.sem;
 
 import java.sql.*;
@@ -16,47 +15,54 @@ public class App
 
     /**
      * Main method.
+     * Lab 07: Support local and Docker database connections.
      */
     public static void main(String[] args)
     {
         App a = new App();
 
-        // Connect to the database
-        a.connect();
+        // Lab 07: Connect locally or through Docker
+        if (args.length == 0)
+        {
+            a.connect("localhost:33060", 30000);
+        }
+        else if (args.length == 2)
+        {
+            a.connect(args[0], Integer.parseInt(args[1]));
+        }
+        else
+        {
+            System.out.println(
+                    "Usage: App <database location> <delay>"
+            );
+            return;
+        }
 
-        // Display employee details using employee number
-        Employee emp = a.getEmployee(255530);
-        a.displayEmployee(emp);
+        // Retrieve the Development department
+        Department dept = a.getDepartment("Development");
 
-        // Lab 04: Salary report for a given role
-        // a.displaySalariesByRole("Engineer");
+        // Retrieve employee salaries
+        ArrayList<Employee> employees =
+                a.getSalariesByDepartment(dept);
 
-        // Lab 04: Salary report for all employees
-        // a.displaySalariesAllEmployees();
-
-        // Lab 05: Salary report for a department
-        // Temporarily disabled to make Exercise 3 testing faster.
-        // a.displayDepartmentSalaryReport("Sales");
-
-        // Lab 05 Exercise 3: Search employee by first and last name
-        System.out.println("\nEmployee Search by Name");
-
-        Employee searchedEmployee =
-                a.getEmployeeByName("Ronghao", "Garigliano");
-
-        a.displayEmployee(searchedEmployee);
+        // Print salary report
+        a.printSalaries(employees);
 
         // Disconnect from database
         a.disconnect();
     }
 
     /**
-     * Connect to the MySQL database.
+     * Lab 07: Connect to the MySQL database.
+     *
+     * @param location Database hostname and port.
+     * @param delay Connection delay in milliseconds.
      */
-    public void connect()
+    public void connect(String location, int delay)
     {
         try
         {
+            // Load MySQL database driver
             Class.forName("com.mysql.cj.jdbc.Driver");
         }
         catch (ClassNotFoundException e)
@@ -74,10 +80,12 @@ public class App
             try
             {
                 // Wait for the database to start
-                Thread.sleep(30000);
+                Thread.sleep(delay);
 
+                // Connect to the database
                 con = DriverManager.getConnection(
-                        "jdbc:mysql://db:3306/employees?useSSL=false&allowPublicKeyRetrieval=true",
+                        "jdbc:mysql://" + location
+                                + "/employees?allowPublicKeyRetrieval=true&useSSL=false",
                         "root",
                         "example"
                 );
@@ -88,8 +96,10 @@ public class App
             catch (SQLException sqle)
             {
                 System.out.println(
-                        "Failed to connect to database attempt " + (i + 1)
+                        "Failed to connect to database attempt "
+                                + (i + 1)
                 );
+
                 System.out.println(sqle.getMessage());
             }
             catch (InterruptedException ie)
@@ -152,6 +162,7 @@ public class App
 
                     // Create department object
                     Department dept = new Department();
+
                     dept.dept_no = rset.getString("dept_no");
                     dept.dept_name = rset.getString("dept_name");
 
@@ -163,8 +174,10 @@ public class App
                         Employee manager = new Employee();
 
                         manager.emp_no = managerNo;
+
                         manager.first_name =
                                 rset.getString("manager_first_name");
+
                         manager.last_name =
                                 rset.getString("manager_last_name");
 
@@ -224,7 +237,8 @@ public class App
     }
 
     /**
-     * Display current salaries for employees with a given role.
+     * Lab 04: Display current salaries for employees
+     * with a given role.
      *
      * @param role Job title to search.
      */
@@ -248,6 +262,7 @@ public class App
                         "ORDER BY employees.emp_no ASC";
 
         System.out.println("\nSalary Report for Role: " + role);
+
         System.out.println(
                 "Employee Number | First Name | Last Name | Salary"
         );
@@ -291,7 +306,8 @@ public class App
     }
 
     /**
-     * Display current salary information for all employees.
+     * Lab 04: Display current salary information
+     * for all employees.
      */
     public void displaySalariesAllEmployees()
     {
@@ -309,6 +325,7 @@ public class App
                         "ORDER BY e.emp_no ASC";
 
         System.out.println("\nSalary Report for All Employees");
+
         System.out.println(
                 "Employee Number | First Name | Last Name | Salary"
         );
@@ -333,7 +350,9 @@ public class App
 
             if (count == 0)
             {
-                System.out.println("No current salary records found.");
+                System.out.println(
+                        "No current salary records found."
+                );
             }
 
             System.out.println("Total employees: " + count);
@@ -341,12 +360,15 @@ public class App
         catch (SQLException e)
         {
             System.out.println(e.getMessage());
-            System.out.println("Failed to get salaries for all employees");
+
+            System.out.println(
+                    "Failed to get salaries for all employees"
+            );
         }
     }
 
     /**
-     * Retrieve a department by its name.
+     * Lab 05: Retrieve a department by its name.
      *
      * @param dept_name Department name.
      * @return Department object or null if not found.
@@ -391,8 +413,10 @@ public class App
                         Employee manager = new Employee();
 
                         manager.emp_no = managerNo;
+
                         manager.first_name =
                                 rset.getString("manager_first_name");
+
                         manager.last_name =
                                 rset.getString("manager_last_name");
 
@@ -413,7 +437,8 @@ public class App
     }
 
     /**
-     * Retrieve current salaries of employees in a department.
+     * Lab 05: Retrieve current salaries of employees
+     * in a department.
      *
      * @param dept Department to search.
      * @return List of employees and their salaries.
@@ -424,7 +449,10 @@ public class App
 
         if (con == null || dept == null)
         {
-            System.out.println("No database connection or department");
+            System.out.println(
+                    "No database connection or department"
+            );
+
             return employees;
         }
 
@@ -461,14 +489,17 @@ public class App
         catch (SQLException e)
         {
             System.out.println(e.getMessage());
-            System.out.println("Failed to get salaries by department");
+
+            System.out.println(
+                    "Failed to get salaries by department"
+            );
         }
 
         return employees;
     }
 
     /**
-     * Display the salary report for a given department.
+     * Lab 05: Display the salary report for a given department.
      *
      * @param departmentName Department name.
      */
@@ -510,6 +541,7 @@ public class App
     }
 
     /**
+     * Lab 05 Exercise 3:
      * Find an employee by first name and last name.
      *
      * If multiple employees have the same name,
