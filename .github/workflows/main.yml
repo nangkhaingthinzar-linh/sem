@@ -86,8 +86,15 @@ jobs:
 
       - name: Package and Run docker compose
         run: |
+          mkdir -p reports
           mvn package -DskipTests
-          docker compose up --abort-on-container-exit
+          docker compose up --build --abort-on-container-exit --exit-code-from app
+
+      - name: Verify generated reports
+        run: |
+          ls -lh reports/
+          test -s reports/development.md
+          test -s reports/engineers.md
 
       - name: Deploy Release
         if: github.ref == 'refs/heads/master'
