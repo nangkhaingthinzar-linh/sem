@@ -65,8 +65,12 @@ jobs:
           fail_ci_if_error: true
 
   build:
-    name: Build and Start Using docker-compose
+    name: Build Run in Docker and Deploy Release
     runs-on: ubuntu-22.04
+    needs: [ UnitTests, IntegrationTests ]
+
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout
@@ -84,3 +88,13 @@ jobs:
         run: |
           mvn package -DskipTests
           docker compose up --abort-on-container-exit
+
+      - name: Deploy Release
+        if: github.ref == 'refs/heads/master'
+        uses: marvinpinto/action-automatic-releases@latest
+        with:
+          repo_token: "${{ secrets.GITHUB_TOKEN }}"
+          prerelease: false
+          automatic_release_tag: "latest"
+          files: |
+            ./target/*.jar
