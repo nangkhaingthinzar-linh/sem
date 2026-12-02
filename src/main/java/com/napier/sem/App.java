@@ -23,45 +23,33 @@ public class App
      */
     public static void main(String[] args)
     {
-        App a = new App();
-
-        // Lab 07: Connect locally or through Docker
-        if (args.length == 0)
+        if (args.length > 0 && args[0].equals("--web"))
         {
-            a.connect("localhost:33060", 30000);
-        }
-        else if (args.length == 2)
-        {
-            a.connect(args[0], Integer.parseInt(args[1]));
-        }
-        else
-        {
-            System.out.println(
-                    "Usage: App <database location> <delay>"
-            );
+            RestApplication.main(java.util.Arrays.copyOfRange(args, 1, args.length));
             return;
         }
-
-        // Retrieve the Development department
-        Department dept = a.getDepartment("Development");
-
-        // Retrieve employee salaries
-        ArrayList<Employee> employees =
-                a.getSalariesByDepartment(dept);
-
-        // Print salary report
-        a.printSalaries(employees);
-
-// Generate Markdown reports
-        a.outputEmployees(employees, "development.md");
-
-        ArrayList<Employee> engineers =
-                a.getSalariesByRole("Engineer");
-
-        a.outputEmployees(engineers, "engineers.md");
-
-// Disconnect from database
-        a.disconnect();
+        App a = new App();
+        if (args.length == 0)
+            a.connect("localhost:33060", 30000);
+        else if (args.length == 2)
+            a.connect(args[0], Integer.parseInt(args[1]));
+        else
+        {
+            System.out.println("Usage: App <database location> <delay> or App --web");
+            return;
+        }
+        try
+        {
+            Department dept = a.getDepartment("Development");
+            ArrayList<Employee> employees = a.getSalariesByDepartment(dept);
+            a.printSalaries(employees);
+            a.outputEmployees(employees, "development.md");
+            a.outputEmployees(a.getSalariesByRole("Engineer"), "engineers.md");
+        }
+        finally
+        {
+            a.disconnect();
+        }
     }
 
     /**
@@ -796,5 +784,32 @@ public class App
             System.out.println(e.getMessage());
             return null;
         }
+    }
+    /** Retrieve all current employee salaries for the REST API. */
+    public ArrayList<Employee> getAllSalaries()
+    {
+        ArrayList<Employee> employees = new ArrayList<>();
+        if (con == null) return employees;
+        String sql = "SELECT e.emp_no, e.first_name, e.last_name, s.salary " +
+                "FROM employees e JOIN salaries s ON e.emp_no = s.emp_no " +
+                "WHERE s.to_date = '9999-01-01' ORDER BY e.emp_no ASC";
+        try (PreparedStatement stmt = con.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery())
+        {
+            while (rs.next())
+            {
+                Employee emp = new Employee();
+                emp.emp_no = rs.getInt("emp_no");
+                emp.first_name = rs.getString("first_name");
+                emp.last_name = rs.getString("last_name");
+                emp.salary = rs.getInt("salary");
+                employees.add(emp);
+            }
+        }
+        catch (SQLException e)
+        {
+            System.out.println(e.getMessage());
+        }
+        return employees;
     }
 }

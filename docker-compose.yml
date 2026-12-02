@@ -1,13 +1,39 @@
-version: '3'
 
 services:
-  # Application
+
+  # Markdown Report Application
   app:
     build: .
+    command: ["db:3306", "30000"]
     volumes:
       - ./reports:/tmp/reports
+    depends_on:
+      - db
 
-  # MySQL database
+  # Spring Boot REST API
+  api:
+    build: .
+    command: ["--web"]
+    environment:
+      DB_LOCATION: "db:3306"
+    expose:
+      - "8080"
+    depends_on:
+      - db
+    profiles:
+      - web
+
+  # Nginx Web Server
+  web:
+    build: ./web
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      - api
+    profiles:
+      - web
+
+  # MySQL Database
   db:
     build: db/.
     restart: always

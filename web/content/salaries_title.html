@@ -1,0 +1,116 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Salaries by Title</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            margin: 30px;
+            color: #1e293b;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+
+        th {
+            background: #2563eb;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background: #f8fafc;
+        }
+
+        a {
+            color: #2563eb;
+        }
+    </style>
+</head>
+
+<body>
+
+<a href="/">Back to Home</a>
+
+<h1 id="heading">Salaries by Title</h1>
+
+<p id="status">Loading employee records...</p>
+
+<table>
+    <thead>
+    <tr>
+        <th>Employee Number</th>
+        <th>First Name</th>
+        <th>Last Name</th>
+        <th>Job Title</th>
+        <th>Salary</th>
+    </tr>
+    </thead>
+
+    <tbody id="employeeTable"></tbody>
+</table>
+
+<script>
+    const params = new URLSearchParams(window.location.search);
+    const title = params.get("title") || "Manager";
+
+    document.getElementById("heading").textContent =
+        title + " Salaries";
+
+    fetch("/app/salaries_title?title=" + encodeURIComponent(title))
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Request failed");
+            }
+            return response.json();
+        })
+        .then(data => {
+            const table = document.getElementById("employeeTable");
+            const fragment = document.createDocumentFragment();
+
+            data.forEach(employee => {
+                const row = document.createElement("tr");
+
+                const values = [
+                    employee.emp_no,
+                    employee.first_name,
+                    employee.last_name,
+                    employee.title,
+                    employee.salary
+                ];
+
+                values.forEach(value => {
+                    const cell = document.createElement("td");
+                    cell.textContent = value ?? "N/A";
+                    row.appendChild(cell);
+                });
+
+                fragment.appendChild(row);
+            });
+
+            table.appendChild(fragment);
+
+            document.getElementById("status").textContent =
+                "Total employees: " + data.length;
+        })
+        .catch(error => {
+            document.getElementById("status").textContent =
+                "Failed to load employee records.";
+            console.error(error);
+        });
+</script>
+
+</body>
+</html>
