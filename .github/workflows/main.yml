@@ -1,3 +1,4 @@
+
 name: A workflow for my Hello World App
 
 on: push
@@ -21,6 +22,14 @@ jobs:
 
       - name: Unit Tests
         run: mvn -Dtest=com.napier.sem.AppTest test
+
+      - name: Upload Unit Test Coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./target/site/jacoco/jacoco.xml
+          flags: unittests
+          fail_ci_if_error: true
 
   IntegrationTests:
     name: Integration Tests
@@ -46,6 +55,14 @@ jobs:
           docker stop employees
           docker rm employees
           docker image rm database
+
+      - name: Upload Integration Test Coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./target/site/jacoco/jacoco.xml
+          flags: integrationtests
+          fail_ci_if_error: true
 
   build:
     name: Build and Start Using docker-compose
