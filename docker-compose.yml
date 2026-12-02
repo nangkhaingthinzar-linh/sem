@@ -4,6 +4,8 @@ services:
   # Application
   app:
     build: .
+    volumes:
+      - ./reports:/tmp/reports
 
   # MySQL database
   db:

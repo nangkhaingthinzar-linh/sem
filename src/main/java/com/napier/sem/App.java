@@ -2,6 +2,10 @@ package com.napier.sem;
 
 import java.sql.*;
 import java.util.ArrayList;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
 
 /**
  * Main application for employee information and salary reports.
@@ -48,7 +52,15 @@ public class App
         // Print salary report
         a.printSalaries(employees);
 
-        // Disconnect from database
+// Generate Markdown reports
+        a.outputEmployees(employees, "development.md");
+
+        ArrayList<Employee> engineers =
+                a.getSalariesByRole("Engineer");
+
+        a.outputEmployees(engineers, "engineers.md");
+
+// Disconnect from database
         a.disconnect();
     }
 
@@ -689,6 +701,100 @@ public class App
         {
             System.out.println(e.getMessage());
             System.out.println("Failed to add employee");
+        }
+    }
+    public void outputEmployees(ArrayList<Employee> employees, String filename)
+    {
+        if (employees == null)
+        {
+            System.out.println("No employees");
+            return;
+        }
+
+        StringBuilder sb = new StringBuilder();
+
+        sb.append("| Emp No | First Name | Last Name | Title | Salary | Department | Manager |\n");
+        sb.append("| --- | --- | --- | --- | --- | --- | --- |\n");
+
+        for (Employee emp : employees)
+        {
+            if (emp == null)
+                continue;
+
+            sb.append("| " + emp.emp_no + " | "
+                    + emp.first_name + " | "
+                    + emp.last_name + " | "
+                    + emp.title + " | "
+                    + emp.salary + " | "
+                    + (emp.dept != null ? emp.dept.dept_name : "Unknown") + " | "
+                    + (emp.manager != null ? emp.manager.emp_no : "Unknown")
+                    + " |\n");
+        }
+
+        try
+        {
+            new File("./reports/").mkdirs();
+
+            BufferedWriter writer = new BufferedWriter(
+                    new FileWriter("./reports/" + filename));
+
+            writer.write(sb.toString());
+            writer.close();
+
+            System.out.println("Report generated: " + filename);
+        }
+        catch (IOException e)
+        {
+            e.printStackTrace();
+        }
+    }
+    public ArrayList<Employee> getSalariesByRole(String role)
+    {
+        if (con == null)
+        {
+            System.out.println("No database connection");
+            return null;
+        }
+
+        ArrayList<Employee> employees = new ArrayList<>();
+
+        String strSelect =
+                "SELECT e.emp_no, e.first_name, e.last_name, " +
+                        "s.salary, t.title " +
+                        "FROM employees e " +
+                        "JOIN salaries s ON e.emp_no = s.emp_no " +
+                        "JOIN titles t ON e.emp_no = t.emp_no " +
+                        "WHERE s.to_date = '9999-01-01' " +
+                        "AND t.to_date = '9999-01-01' " +
+                        "AND t.title = ? " +
+                        "ORDER BY e.emp_no ASC";
+
+        try (PreparedStatement stmt = con.prepareStatement(strSelect))
+        {
+            stmt.setString(1, role);
+
+            try (ResultSet rset = stmt.executeQuery())
+            {
+                while (rset.next())
+                {
+                    Employee emp = new Employee();
+
+                    emp.emp_no = rset.getInt("emp_no");
+                    emp.first_name = rset.getString("first_name");
+                    emp.last_name = rset.getString("last_name");
+                    emp.salary = rset.getInt("salary");
+                    emp.title = rset.getString("title");
+
+                    employees.add(emp);
+                }
+            }
+
+            return employees;
+        }
+        catch (SQLException e)
+        {
+            System.out.println(e.getMessage());
+            return null;
         }
     }
 }
