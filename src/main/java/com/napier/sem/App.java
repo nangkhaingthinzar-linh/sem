@@ -132,13 +132,13 @@ public class App
                         "m.first_name AS manager_first_name, " +
                         "m.last_name AS manager_last_name " +
                         "FROM employees e " +
-                        "JOIN titles t ON e.emp_no = t.emp_no " +
+                        "LEFT JOIN titles t ON e.emp_no = t.emp_no " +
                         "AND t.to_date = '9999-01-01' " +
-                        "JOIN salaries s ON e.emp_no = s.emp_no " +
+                        "LEFT JOIN salaries s ON e.emp_no = s.emp_no " +
                         "AND s.to_date = '9999-01-01' " +
-                        "JOIN dept_emp de ON e.emp_no = de.emp_no " +
+                        "LEFT JOIN dept_emp de ON e.emp_no = de.emp_no " +
                         "AND de.to_date = '9999-01-01' " +
-                        "JOIN departments d ON de.dept_no = d.dept_no " +
+                        "LEFT JOIN departments d ON de.dept_no = d.dept_no " +
                         "LEFT JOIN dept_manager dm ON de.dept_no = dm.dept_no " +
                         "AND dm.to_date = '9999-01-01' " +
                         "LEFT JOIN employees m ON dm.emp_no = m.emp_no " +
@@ -185,7 +185,7 @@ public class App
                         dept.manager = manager;
                     }
 
-                    emp.dept = dept;
+                    emp.dept = dept.dept_no != null ? dept : null;
 
                     return emp;
                 }
@@ -660,6 +660,35 @@ public class App
             );
 
             System.out.println(empString);
+        }
+    }
+    /**
+     * Add a new employee to the database.
+     * @param emp Employee to add.
+     */
+    public void addEmployee(Employee emp)
+    {
+        if (con == null || emp == null)
+        {
+            System.out.println("No database connection or employee");
+            return;
+        }
+
+        String strUpdate =
+                "INSERT INTO employees (emp_no, first_name, last_name, birth_date, gender, hire_date) " +
+                        "VALUES (?, ?, ?, '9999-01-01', 'M', '9999-01-01')";
+
+        try (PreparedStatement stmt = con.prepareStatement(strUpdate))
+        {
+            stmt.setInt(1, emp.emp_no);
+            stmt.setString(2, emp.first_name);
+            stmt.setString(3, emp.last_name);
+            stmt.executeUpdate();
+        }
+        catch (SQLException e)
+        {
+            System.out.println(e.getMessage());
+            System.out.println("Failed to add employee");
         }
     }
 }
