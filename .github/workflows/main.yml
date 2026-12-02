@@ -105,3 +105,10 @@ jobs:
           automatic_release_tag: "latest"
           files: |
             ./target/*.jar
+
+      - name: Deploy Reports
+        if: github.ref == 'refs/heads/master'
+        uses: JamesIves/github-pages-deploy-action@v4.2.5
+        with:
+          branch: reports
+          folder: reports
